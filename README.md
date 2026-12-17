@@ -10,7 +10,7 @@ Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e um
 
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-58E0BC?style=flat-square)
 ![Plataforma](https://img.shields.io/badge/plataforma-x64-9B7CFF?style=flat-square)
-![Status](https://img.shields.io/badge/status-beta-F5C46A?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0-58E0BC?style=flat-square)
 
 </div>
 
@@ -49,7 +49,7 @@ Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e um
 
 O instalador pode colocar o app para iniciar com o Windows. Ele inicia minimizado na bandeja e pode ser removido desinstalando o InputOne.
 
-> **Aviso de distribuição beta:** o instalador ainda não tem certificado de assinatura de código. O Windows pode mostrar uma mensagem de editor não reconhecido ao abri-lo.
+> **Aviso:** o instalador ainda não tem certificado de assinatura de código. O Windows pode mostrar uma mensagem de editor não reconhecido ao abri-lo.
 
 ### Requisitos
 
@@ -79,7 +79,7 @@ Abra uma issue com a versão do Windows, modelo e conexão do controle (USB/Blue
 
 ## Estado do projeto
 
-O InputOne está em beta. O instalador e o suporte a drivers devem ser validados em uma instalação limpa do Windows antes de considerar uma versão estável. A compatibilidade de emulação está limitada ao DualShock 4.
+O InputOne 0.1.0 é a versão estável para emulação de DualShock 4. O build e o empacotamento do instalador passaram no GitHub Actions; a instalação em um Windows limpo ainda não foi validada. DualSense e Xbox aparecem para identificação, mas ainda não têm emulação InputOne.
 
 <div align="center">
 
