@@ -41,7 +41,7 @@ jobs:
           }
 
       - name: Install Inno Setup
-        run: choco install innosetup --version=6.7.4 --yes --no-progress
+        run: choco install innosetup --yes --no-progress
 
       - name: Compile guided installer
         run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\InputOne.iss'
