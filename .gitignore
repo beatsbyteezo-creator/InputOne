@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+artifacts/
+publish/
+.tools/
+installer/drivers/
+installer/output/
+*.user
+*.suo
+*.log
+TestResults/

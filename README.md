@@ -1,0 +1,88 @@
+<div align="center">
+
+<img src="Assets/InputOne-Mark.png" width="88" alt="InputOne">
+
+# InputOne
+
+### Seu controle, do seu jeito.
+
+Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e uma interface feita para jogar sem complicação.
+
+![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-58E0BC?style=flat-square)
+![Plataforma](https://img.shields.io/badge/plataforma-x64-9B7CFF?style=flat-square)
+![Status](https://img.shields.io/badge/status-beta-F5C46A?style=flat-square)
+
+</div>
+
+---
+
+## O que ele faz
+
+- Lê botões, gatilhos, direcional e analógicos do **DualShock 4**.
+- Cria um controle **Xbox 360 virtual** para jogos que esperam XInput.
+- Configura o HidHide para evitar que o jogo receba o controle físico e o virtual ao mesmo tempo.
+- Permite remapear botões, exibe arte do controle conectado e mostra os eixos em tempo real.
+- Pausa a emulação do DualShock 4 enquanto o Steam está aberto, para deixar o Steam cuidar dele.
+- Inicia sempre na bandeja, sem cobrir jogos ou roubar foco. Abra o monitor pelo menu do ícone quando quiser.
+- Detecta outros controles para leitura direta. A emulação InputOne desses modelos ainda não está disponível.
+
+> **Compatibilidade atual:** a emulação foi implementada e testada com DualShock 4. As imagens de DualSense e Xbox são apenas identificação visual; não indicam suporte de emulação equivalente.
+
+## Prévia dos controles
+
+<div align="center">
+
+| DualShock 4 | DualSense | Xbox |
+|:---:|:---:|:---:|
+| <img src="Assets/Controllers/dualshock4.png" width="220" alt="Ilustração DualShock 4"> | <img src="Assets/Controllers/dualsense.png" width="220" alt="Ilustração DualSense"> | <img src="Assets/Controllers/xbox.png" width="220" alt="Ilustração Xbox"> |
+
+</div>
+
+## Instalar
+
+1. Baixe `InputOne-Setup.exe` na área **Releases**.
+2. Abra o instalador. Ele explica cada etapa e oferece os drivers necessários para a emulação.
+3. Aceite a solicitação do Windows para instalar os drivers Nefarius. Eles são componentes do sistema e pedem permissão de administrador.
+4. O InputOne inicia na bandeja. Abra **InputOne → Abrir monitor** no menu do ícone, depois conecte o DualShock 4. O app acrescenta ao HidHide somente o controle conectado e o próprio InputOne.
+5. Se o status disser que o HidHide está desativado, abra o **HidHide Configuration Client**, marque **Enable device hiding** e reabra o app.
+6. Pressione um botão para confirmar a leitura e confira se o status mostra o controle Xbox virtual ativo. Se o Windows pedir reinicialização, reinicie antes de jogar.
+
+O instalador pode colocar o app para iniciar com o Windows. Ele inicia minimizado na bandeja e pode ser removido desinstalando o InputOne.
+
+> **Aviso de distribuição beta:** o instalador ainda não tem certificado de assinatura de código. O Windows pode mostrar uma mensagem de editor não reconhecido ao abri-lo.
+
+### Requisitos
+
+- Windows 10 ou 11, 64 bits.
+- DualShock 4 via USB ou Bluetooth para emulação.
+- ViGEmBus e HidHide, instalados pelo assistente quando selecionados.
+- Conexão com a internet para baixar o instalador e, quando necessário, obter os componentes oficiais de driver.
+
+O HidHide oculta instâncias específicas do controle e autoriza o InputOne a lê-las. O InputOne só acrescenta as entradas necessárias à configuração existente; na desinstalação, remove apenas as entradas que ele próprio criou. Os drivers ficam instalados porque outros programas podem depender deles.
+
+## Steam e outros launchers
+
+Quando o Steam está aberto, o InputOne suspende a emulação do DualShock 4 e permite que o Steam receba o controle físico diretamente. Feche o Steam para voltar à emulação do InputOne em jogos de outros launchers, como a Epic.
+
+## Desenvolvimento
+
+```powershell
+dotnet build InputOne.csproj -c Release
+dotnet publish InputOne.csproj -c Release -r win-x64 --self-contained true
+```
+
+O aplicativo usa .NET 8, WPF, HidSharp, Nefarius HidHide e Nefarius ViGEm.Client. Consulte [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) e [`Assets/Creditos.md`](Assets/Creditos.md) para os créditos e licenças de dependências e imagens.
+
+## Reportar um problema
+
+Abra uma issue com a versão do Windows, modelo e conexão do controle (USB/Bluetooth), launcher usado e o que aparece no status do InputOne. Não anexe identificadores HID, relatórios de diagnóstico com dados pessoais ou arquivos do Registro.
+
+## Estado do projeto
+
+O InputOne está em beta. O instalador e o suporte a drivers devem ser validados em uma instalação limpa do Windows antes de considerar uma versão estável. A compatibilidade de emulação está limitada ao DualShock 4.
+
+<div align="center">
+
+Feito para jogar com menos atrito. 🎮
+
+</div>

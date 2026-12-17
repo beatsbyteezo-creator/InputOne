@@ -1,0 +1,8 @@
+Avisos de copyright dos componentes distribuídos sob MIT
+
+Copyright © Benjamin Höglinger-Stelzer 2022-2025 (Nefarius.Drivers.HidHide).
+Copyright © Benjamin Höglinger-Stelzer 2022-2024 (Nefarius.Utilities.DeviceManagement, Nefarius.Vicius.Abstractions).
+Copyright © Nefarius Software Solutions e.U. 2017-2023 (Nefarius.ViGEm.Client).
+Copyright © .NET Foundation and Contributors (pacotes Microsoft.Extensions e Microsoft.NETCore.App/System.*).
+
+O texto da licença MIT está em MIT.txt.

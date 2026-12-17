@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\InputOne.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>InputOne</Product>
+    <AssemblyTitle>InputOne</AssemblyTitle>
+    <Description>Diagnóstico e emulação de controle para Windows</Description>
+    <Company>InputOne</Company>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DefaultItemExcludes>$(DefaultItemExcludes);publish\**;.tools\**;artifacts\**;installer\drivers\**;installer\output\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HidSharp" Version="2.6.4" />
+    <PackageReference Include="Nefarius.Drivers.HidHide" Version="3.0.0" />
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Controllers\*.png;Assets\InputOne.ico;Assets\InputOne-Mark.png;Assets\Fonts\*.ttf" />
+    <None Update="Assets\Fonts\*-OFL.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets\Creditos.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="docs\licenses\*.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
+
+
+
+
