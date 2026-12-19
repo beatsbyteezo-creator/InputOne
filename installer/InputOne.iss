@@ -1,5 +1,5 @@
 #define AppName "InputOne"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.1"
 #define AppPublisher "InputOne"
 #define AppExeName "InputOne.exe"
 
@@ -34,7 +34,7 @@ Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortugue
 [Tasks]
 Name: "vigembus"; Description: "Instalar ViGEmBus (cria o controle Xbox virtual)"; GroupDescription: "Componentes para emulação do DualShock 4:"; Flags: checkedonce
 Name: "hidhide"; Description: "Instalar HidHide (evita entradas duplicadas)"; GroupDescription: "Componentes para emulação do DualShock 4:"; Flags: checkedonce
-Name: "startup"; Description: "Iniciar o InputOne com o Windows"; GroupDescription: "Opções:"; Flags: unchecked
+Name: "startup"; Description: "Detectar o DualShock 4 e iniciar o InputOne com o Windows"; GroupDescription: "Opções:"; Flags: checkedonce
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -43,12 +43,12 @@ Source: "drivers\HidHide_1.5.230_x64.exe"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\InputOne"; Filename: "{app}\{#AppExeName}"
-Name: "{autostartup}\InputOne"; Filename: "{app}\{#AppExeName}"; Parameters: "--watch"; Tasks: startup
+Name: "{autostartup}\InputOne"; Filename: "{app}\{#AppExeName}"; Parameters: "--watch-device"; Tasks: startup
 
 [Run]
 Filename: "{tmp}\ViGEmBus_1.21.442_x64_x86_arm64.exe"; Description: "Instalar ViGEmBus"; StatusMsg: "Abrindo o instalador oficial do ViGEmBus..."; Flags: waituntilterminated; Check: WizardIsTaskSelected('vigembus')
 Filename: "{tmp}\HidHide_1.5.230_x64.exe"; Description: "Instalar HidHide"; StatusMsg: "Abrindo o instalador oficial do HidHide..."; Flags: waituntilterminated; Check: WizardIsTaskSelected('hidhide')
-Filename: "{app}\{#AppExeName}"; Parameters: "--watch"; Description: "Iniciar o InputOne na bandeja"; Flags: postinstall nowait skipifsilent runasoriginaluser
+Filename: "{app}\{#AppExeName}"; Parameters: "--watch-device"; Description: "Iniciar a detecção automática do DualShock 4"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
 [UninstallRun]
 Filename: "{app}\{#AppExeName}"; Parameters: "--shutdown"; Flags: runhidden waituntilterminated; RunOnceId: "InputOneShutdown"

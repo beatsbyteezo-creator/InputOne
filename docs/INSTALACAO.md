@@ -12,9 +12,11 @@ O `InputOne-Setup.exe` instala o app e pode abrir os instaladores oficiais do Vi
 
 O app registra as entradas que adicionou ao HidHide. Ao ser removido, remove somente essas entradas, deixa a lista criada por outros programas intacta e mantém os drivers instalados, pois outros apps podem depender deles.
 
-## Abrir o monitor durante um jogo
+## Detecção automática do controle
 
-O InputOne sempre inicia na bandeja e nunca abre o monitor automaticamente ao conectar o controle. Assim, a conexão não cobre um jogo nem rouba o foco. Clique duas vezes no ícone ou escolha **Abrir monitor** no menu para mostrar a janela.
+Por padrão, o instalador configura o monitor de conexão para iniciar com o Windows. Quando o DualShock 4 conecta, o InputOne abre na bandeja e começa a emular sem trazer uma janela à frente do jogo. Quando o controle desconecta, o monitor fecha. Desmarque a tarefa de inicialização no instalador para desativar esse comportamento.
+
+Para abrir a janela durante uma sessão, clique duas vezes no ícone do InputOne na bandeja ou escolha **Abrir monitor** no menu.
 
 ## Steam
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using HidSharp;
@@ -10,6 +11,8 @@ public partial class App : System.Windows.Application
     private const string OpenRequestName = @"Local\InputOne.OpenWindow";
     private const string OpenResponseName = @"Local\InputOne.WindowShown";
     private const string ShutdownRequestName = @"Local\InputOne.Shutdown";
+    private const string WatchdogMutexName = @"Local\InputOne.DeviceWatchdog";
+    private const string WatchdogShutdownName = @"Local\InputOne.DeviceWatchdogShutdown";
     private readonly Dictionary<string, DualShockReader> readers = new(StringComparer.OrdinalIgnoreCase);
     private readonly VirtualXboxOutput output = new();
     private Mutex? outputLock;
@@ -23,9 +26,16 @@ public partial class App : System.Windows.Application
     private EventWaitHandle? shutdownRequest;
     private RegisteredWaitHandle? openListener;
     private RegisteredWaitHandle? shutdownListener;
+    private RegisteredWaitHandle? watchdogShutdownListener;
     private DispatcherTimer? timer;
+    private DispatcherTimer? watchdogTimer;
     private MainWindow? window;
     private Forms.NotifyIcon? trayIcon;
+    private Mutex? watchdogMutex;
+    private EventWaitHandle? watchdogShutdown;
+    private bool holdsWatchdogMutex;
+    private long lastLaunchAttemptAt;
+    private long disconnectedAt;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -41,12 +51,15 @@ public partial class App : System.Windows.Application
 
         if (e.Args.Contains("--shutdown"))
         {
-            if (EventWaitHandle.TryOpenExisting(ShutdownRequestName, out var request))
-            {
-                using (request)
-                    request.Set();
-            }
+            SignalEvent(ShutdownRequestName);
+            SignalEvent(WatchdogShutdownName);
             Shutdown();
+            return;
+        }
+
+        if (e.Args.Contains("--watch-device"))
+        {
+            StartDeviceWatchdog();
             return;
         }
 
@@ -81,6 +94,95 @@ public partial class App : System.Windows.Application
         StartPolling();
         if (requestedWindow)
             ShowMonitor();
+    }
+
+    private static void SignalEvent(string name)
+    {
+        if (EventWaitHandle.TryOpenExisting(name, out var request))
+        {
+            using (request)
+                request.Set();
+        }
+    }
+
+    private void StartDeviceWatchdog()
+    {
+        watchdogMutex = new Mutex(false, WatchdogMutexName, out bool created);
+        if (!created)
+        {
+            watchdogMutex.Dispose();
+            watchdogMutex = null;
+            Shutdown();
+            return;
+        }
+
+        try
+        {
+            holdsWatchdogMutex = watchdogMutex.WaitOne(0);
+        }
+        catch (AbandonedMutexException)
+        {
+            holdsWatchdogMutex = true;
+        }
+
+        watchdogShutdown = new EventWaitHandle(false, EventResetMode.AutoReset, WatchdogShutdownName);
+        watchdogShutdownListener = ThreadPool.RegisterWaitForSingleObject(watchdogShutdown,
+            (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, false);
+
+        watchdogTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
+        watchdogTimer.Tick += (_, _) => WatchControllerConnection();
+        WatchControllerConnection();
+        watchdogTimer.Start();
+    }
+
+    private void WatchControllerConnection()
+    {
+        bool connected;
+        try
+        {
+            connected = DeviceList.Local.GetHidDevices(0x054c)
+                .Any(InputOne.MainWindow.IsDualShockDevice);
+        }
+        catch
+        {
+            return;
+        }
+
+        bool monitorRunning = EventWaitHandle.TryOpenExisting(OpenRequestName, out var monitor);
+        monitor?.Dispose();
+        long now = Environment.TickCount64;
+
+        if (connected)
+        {
+            disconnectedAt = 0;
+            if (!monitorRunning && now - lastLaunchAttemptAt >= 5000)
+            {
+                lastLaunchAttemptAt = now;
+                try
+                {
+                    string? executable = Environment.ProcessPath;
+                    if (!string.IsNullOrWhiteSpace(executable))
+                        Process.Start(executable);
+                }
+                catch
+                {
+                    // Retry on the next polling cycle after the launch delay.
+                }
+            }
+            return;
+        }
+
+        lastLaunchAttemptAt = 0;
+        if (!monitorRunning)
+        {
+            disconnectedAt = 0;
+            return;
+        }
+
+        if (disconnectedAt == 0)
+            disconnectedAt = now;
+        if (now - disconnectedAt >= 2500)
+            SignalEvent(ShutdownRequestName);
     }
 
     private void StartPolling()
@@ -245,6 +347,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         timer?.Stop();
+        watchdogTimer?.Stop();
         output.Dispose();
         if (trayIcon is not null)
         {
@@ -262,9 +365,14 @@ public partial class App : System.Windows.Application
         StopReaders();
         openListener?.Unregister(null);
         shutdownListener?.Unregister(null);
+        watchdogShutdownListener?.Unregister(null);
         openResponse?.Dispose();
         openRequest?.Dispose();
         shutdownRequest?.Dispose();
+        watchdogShutdown?.Dispose();
+        if (holdsWatchdogMutex)
+            watchdogMutex?.ReleaseMutex();
+        watchdogMutex?.Dispose();
         base.OnExit(e);
     }
 }
