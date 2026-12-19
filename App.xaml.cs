@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using HidSharp;
@@ -36,6 +37,8 @@ public partial class App : System.Windows.Application
     private bool holdsWatchdogMutex;
     private long lastLaunchAttemptAt;
     private long disconnectedAt;
+    private UpdateInfo? updateAvailable;
+    private Forms.ToolStripMenuItem? updateMenuItem;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +49,13 @@ public partial class App : System.Windows.Application
             SteamControllerMode.RestoreControllers();
             HidHideConfiguration.RemoveAddedConfiguration();
             Shutdown();
+            return;
+        }
+
+        int updateHelperIndex = Array.IndexOf(e.Args, "--install-update");
+        if (updateHelperIndex >= 0)
+        {
+            RunUpdateHelper(e.Args.Skip(updateHelperIndex + 1).ToArray());
             return;
         }
 
@@ -91,6 +101,7 @@ public partial class App : System.Windows.Application
             (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, false);
 
         InitializeTrayIcon();
+        _ = CheckForUpdatesAsync();
         StartPolling();
         if (requestedWindow)
             ShowMonitor();
@@ -305,6 +316,8 @@ public partial class App : System.Windows.Application
             window.SetOutputStatus(OutputStatus);
             window.Closed += (_, _) => window = null;
             window.Show();
+            if (updateAvailable is not null && !IsUpdateDismissed(updateAvailable))
+                window.OfferUpdate(updateAvailable);
         }
 
         else if (resetBounds)
@@ -325,6 +338,9 @@ public partial class App : System.Windows.Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Abrir monitor", null, (_, _) => Dispatcher.BeginInvoke(() => ShowMonitor(resetBounds: true)));
+        updateMenuItem = new Forms.ToolStripMenuItem("Verificar atualizações", null,
+            (_, _) => Dispatcher.BeginInvoke(() => _ = CheckForUpdatesAsync(showResult: true)));
+        menu.Items.Add(updateMenuItem);
         menu.Items.Add("Sair do InputOne", null, (_, _) => Dispatcher.BeginInvoke(() => Shutdown()));
 
         trayIcon = new Forms.NotifyIcon
@@ -335,6 +351,114 @@ public partial class App : System.Windows.Application
             Visible = true
         };
         trayIcon.DoubleClick += (_, _) => Dispatcher.BeginInvoke(() => ShowMonitor(resetBounds: true));
+    }
+
+    private async Task CheckForUpdatesAsync(bool showResult = false)
+    {
+        try
+        {
+            var found = await UpdateService.CheckForUpdateAsync();
+            if (found is not null)
+                updateAvailable = found;
+            else if (found is null)
+                updateAvailable = null;
+
+            if (updateMenuItem is not null)
+                updateMenuItem.Text = updateAvailable is null
+                    ? "Verificar atualizações"
+                    : $"Atualização disponível · v{updateAvailable.Version}";
+
+            if (updateAvailable is not null && window is not null
+                && (showResult || !IsUpdateDismissed(updateAvailable)))
+                window.OfferUpdate(updateAvailable);
+            else if (showResult && updateAvailable is not null && window is null)
+                ShowMonitor();
+            else if (showResult && updateAvailable is null)
+                Forms.MessageBox.Show("Você já está usando a versão mais recente do InputOne.", "InputOne",
+                    Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            if (showResult)
+                Forms.MessageBox.Show($"Não foi possível verificar atualizações.\n{ex.Message}", "InputOne",
+                    Forms.MessageBoxButtons.OK, Forms.MessageBoxIcon.Warning);
+        }
+    }
+
+    private static bool IsUpdateDismissed(UpdateInfo update) => string.Equals(
+        Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\InputOne", "DismissedUpdate", null) as string,
+        update.Tag, StringComparison.OrdinalIgnoreCase);
+
+    internal void StartUpdate(string installerPath)
+    {
+        string installedExe = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Não foi possível localizar o InputOne instalado.");
+        string helperPath = Path.Combine(Path.GetTempPath(), $"InputOne-Update-{Guid.NewGuid():N}.exe");
+        File.Copy(installedExe, helperPath);
+        var start = new ProcessStartInfo(helperPath) { UseShellExecute = false, CreateNoWindow = true };
+        string[] startupFolders =
+        [
+            Environment.GetFolderPath(Environment.SpecialFolder.Startup),
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)
+        ];
+        bool startupEnabled = startupFolders.Any(folder =>
+            !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, "InputOne.lnk")));
+        start.ArgumentList.Add("--install-update");
+        start.ArgumentList.Add(installerPath);
+        start.ArgumentList.Add(installedExe);
+        start.ArgumentList.Add(startupEnabled ? "true" : "false");
+        _ = Process.Start(start) ?? throw new InvalidOperationException("Não foi possível iniciar o instalador.");
+        SignalEvent(ShutdownRequestName);
+        SignalEvent(WatchdogShutdownName);
+        Shutdown();
+    }
+
+    private void RunUpdateHelper(string[] args)
+    {
+        if (args.Length < 3 || !File.Exists(args[0]) || !File.Exists(args[1]))
+        {
+            Shutdown();
+            return;
+        }
+
+        string installer = args[0];
+        string installedExe = args[1];
+        for (int attempt = 0; attempt < 60; attempt++)
+        {
+            bool appStillRunning = Process.GetProcessesByName("InputOne").Any();
+            if (!appStillRunning)
+                break;
+            Thread.Sleep(500);
+        }
+
+        bool startupEnabled = bool.TryParse(args[2], out bool wasEnabled) && wasEnabled;
+        try
+        {
+            using var setup = Process.Start(new ProcessStartInfo(installer)
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                Arguments = startupEnabled
+                    ? "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=startup"
+                    : "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="
+            });
+            setup?.WaitForExit();
+        }
+        catch
+        {
+            // If UAC is cancelled or installation fails, restart the existing version.
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(installedExe)
+            {
+                UseShellExecute = false,
+                Arguments = "--watch-device"
+            });
+        }
+        catch { }
+        Shutdown();
     }
 
     private void StopReaders()

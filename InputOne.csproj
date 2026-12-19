@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Assets\InputOne.ico</ApplicationIcon>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Product>InputOne</Product>
     <AssemblyTitle>InputOne</AssemblyTitle>
     <Description>Diagnóstico e emulação de controle para Windows</Description>

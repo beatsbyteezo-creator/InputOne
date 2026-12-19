@@ -337,6 +337,42 @@
                 </Grid>
             </Border>
         </Grid>
+        <Grid x:Name="UpdateOverlay" Visibility="Collapsed" Background="#B0000000"
+              KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="#14181F" CornerRadius="18" MaxWidth="620" Margin="24" Padding="28"
+                    VerticalAlignment="Center" AutomationProperties.Name="Atualização do InputOne">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,18">
+                        <Button DockPanel.Dock="Right" Content="✕" ToolTip="Depois"
+                                Click="UpdateLaterClicked" Style="{StaticResource RemapAction}"
+                                Background="Transparent" Foreground="#B7C1D0" VerticalAlignment="Top"/>
+                        <StackPanel>
+                            <TextBlock Text="ATUALIZAÇÃO DISPONÍVEL" Foreground="#8CF2D1"
+                                       FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="UpdateTitle" Text="InputOne" FontSize="28" FontWeight="Bold"
+                                       FontFamily="pack://application:,,,/InputOne;component/Assets/Fonts/#Inter Tight" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="Novidades desta versão" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                        <TextBlock x:Name="UpdateNotes" Foreground="#B7C1D0" TextWrapping="Wrap"/>
+                    </ScrollViewer>
+                    <ProgressBar x:Name="UpdateProgressBar" Height="5" Margin="0,20,0,8"
+                                 IsIndeterminate="True" Visibility="Collapsed"/>
+                    <TextBlock x:Name="UpdateStatusText" Foreground="#AEBBC8" MinHeight="20"/>
+                    <DockPanel Margin="0,18,0,0">
+                        <TextBlock Text="O Windows pode pedir autorização para instalar." Foreground="#778394"
+                                   VerticalAlignment="Center"/>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Depois" Style="{StaticResource RemapAction}" Background="#1D2530"
+                                    Foreground="#C6D1E2" Click="UpdateLaterClicked" Margin="0,0,8,0"/>
+                            <Button x:Name="InstallUpdateButton" Content="Baixar e reiniciar"
+                                    Style="{StaticResource RemapAction}" Click="InstallUpdateClicked"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
 

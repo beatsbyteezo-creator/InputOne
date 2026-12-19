@@ -57,6 +57,8 @@ public partial class MainWindow : Window
     private GameControllerSwitchPosition[] directionValues = [];
     private double[] axisValues = [];
     private DualShockReading? displayedReading;
+    private UpdateInfo? pendingUpdate;
+    private CancellationTokenSource? updateCancellation;
 
     public MainWindow()
     {
@@ -91,6 +93,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            updateCancellation?.Cancel();
             deviceTimer.Stop();
             sampleTimer.Stop();
             if (ownsReader)
@@ -327,12 +330,85 @@ public partial class MainWindow : Window
 
     private void EditorPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && UpdateOverlay.Visibility == Visibility.Visible)
+        {
+            UpdateLaterClicked(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape || MappingOverlay.Visibility != Visibility.Visible
             || MapFrom.IsDropDownOpen || MapTo.IsDropDownOpen)
             return;
 
         CloseMappingEditor();
         e.Handled = true;
+    }
+
+    internal void OfferUpdate(UpdateInfo update)
+    {
+        if (MappingOverlay.Visibility == Visibility.Visible || UpdateOverlay.Visibility == Visibility.Visible)
+            return;
+        pendingUpdate = update;
+        UpdateTitle.Text = $"InputOne {update.Version}";
+        UpdateNotes.Text = update.Notes;
+        UpdateStatusText.Text = "Uma nova versão está pronta para instalar.";
+        UpdateProgressBar.Visibility = Visibility.Collapsed;
+        InstallUpdateButton.IsEnabled = true;
+        Dashboard.IsEnabled = false;
+        Dashboard.Effect = new BlurEffect { Radius = 9 };
+        UpdateOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateLaterClicked(object sender, RoutedEventArgs e)
+    {
+        updateCancellation?.Cancel();
+        UpdateOverlay.Visibility = Visibility.Collapsed;
+        Dashboard.Effect = null;
+        Dashboard.IsEnabled = true;
+        if (pendingUpdate is not null)
+            Microsoft.Win32.Registry.SetValue(SettingsKey, "DismissedUpdate", pendingUpdate.Tag);
+        pendingUpdate = null;
+    }
+
+    private async void InstallUpdateClicked(object sender, RoutedEventArgs e)
+    {
+        if (pendingUpdate is null || updateCancellation is not null)
+            return;
+        updateCancellation = new CancellationTokenSource();
+        InstallUpdateButton.IsEnabled = false;
+        UpdateProgressBar.Visibility = Visibility.Visible;
+        UpdateProgressBar.IsIndeterminate = true;
+        UpdateStatusText.Text = "Baixando instalador…";
+        try
+        {
+            var progress = new Progress<UpdateProgress>(value =>
+            {
+                if (value.Total is > 0)
+                {
+                    UpdateProgressBar.IsIndeterminate = false;
+                    UpdateProgressBar.Value = value.Received * 100d / value.Total.Value;
+                    UpdateStatusText.Text = $"Baixando… {UpdateProgressBar.Value:0}%";
+                }
+            });
+            string installer = await UpdateService.DownloadInstallerAsync(
+                pendingUpdate, progress, updateCancellation.Token);
+            ((App)Application.Current).StartUpdate(installer);
+        }
+        catch (OperationCanceledException)
+        {
+            UpdateStatusText.Text = "Download cancelado.";
+        }
+        catch (Exception ex)
+        {
+            UpdateStatusText.Text = $"Não foi possível atualizar: {ex.Message}";
+        }
+        finally
+        {
+            updateCancellation.Dispose();
+            updateCancellation = null;
+            InstallUpdateButton.IsEnabled = true;
+            UpdateProgressBar.Visibility = Visibility.Collapsed;
+        }
     }
 
     private PadRemap? SelectedMapping() =>

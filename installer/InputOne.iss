@@ -1,5 +1,5 @@
 #define AppName "InputOne"
-#define AppVersion "0.1.1"
+#define AppVersion "0.1.2"
 #define AppPublisher "InputOne"
 #define AppExeName "InputOne.exe"
 
