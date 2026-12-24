@@ -12,7 +12,6 @@ public partial class App : System.Windows.Application
     private const string OpenRequestName = @"Local\InputOne.OpenWindow";
     private const string OpenResponseName = @"Local\InputOne.WindowShown";
     private const string ShutdownRequestName = @"Local\InputOne.Shutdown";
-    private const string WatchdogMutexName = @"Local\InputOne.DeviceWatchdog";
     private const string WatchdogShutdownName = @"Local\InputOne.DeviceWatchdogShutdown";
     private readonly Dictionary<string, DualShockReader> readers = new(StringComparer.OrdinalIgnoreCase);
     private readonly VirtualXboxOutput output = new();
@@ -27,16 +26,9 @@ public partial class App : System.Windows.Application
     private EventWaitHandle? shutdownRequest;
     private RegisteredWaitHandle? openListener;
     private RegisteredWaitHandle? shutdownListener;
-    private RegisteredWaitHandle? watchdogShutdownListener;
     private DispatcherTimer? timer;
-    private DispatcherTimer? watchdogTimer;
     private MainWindow? window;
     private Forms.NotifyIcon? trayIcon;
-    private Mutex? watchdogMutex;
-    private EventWaitHandle? watchdogShutdown;
-    private bool holdsWatchdogMutex;
-    private long lastLaunchAttemptAt;
-    private long disconnectedAt;
     private UpdateInfo? updateAvailable;
     private Forms.ToolStripMenuItem? updateMenuItem;
 
@@ -69,7 +61,7 @@ public partial class App : System.Windows.Application
 
         if (e.Args.Contains("--watch-device"))
         {
-            StartDeviceWatchdog();
+            Shutdown();
             return;
         }
 
@@ -114,86 +106,6 @@ public partial class App : System.Windows.Application
             using (request)
                 request.Set();
         }
-    }
-
-    private void StartDeviceWatchdog()
-    {
-        watchdogMutex = new Mutex(false, WatchdogMutexName, out bool created);
-        if (!created)
-        {
-            watchdogMutex.Dispose();
-            watchdogMutex = null;
-            Shutdown();
-            return;
-        }
-
-        try
-        {
-            holdsWatchdogMutex = watchdogMutex.WaitOne(0);
-        }
-        catch (AbandonedMutexException)
-        {
-            holdsWatchdogMutex = true;
-        }
-
-        watchdogShutdown = new EventWaitHandle(false, EventResetMode.AutoReset, WatchdogShutdownName);
-        watchdogShutdownListener = ThreadPool.RegisterWaitForSingleObject(watchdogShutdown,
-            (_, _) => Dispatcher.BeginInvoke(() => Shutdown()), null, Timeout.Infinite, false);
-
-        watchdogTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
-        watchdogTimer.Tick += (_, _) => WatchControllerConnection();
-        WatchControllerConnection();
-        watchdogTimer.Start();
-    }
-
-    private void WatchControllerConnection()
-    {
-        bool connected;
-        try
-        {
-            connected = DeviceList.Local.GetHidDevices(0x054c)
-                .Any(InputOne.MainWindow.IsDualShockDevice);
-        }
-        catch
-        {
-            return;
-        }
-
-        bool monitorRunning = EventWaitHandle.TryOpenExisting(OpenRequestName, out var monitor);
-        monitor?.Dispose();
-        long now = Environment.TickCount64;
-
-        if (connected)
-        {
-            disconnectedAt = 0;
-            if (!monitorRunning && now - lastLaunchAttemptAt >= 5000)
-            {
-                lastLaunchAttemptAt = now;
-                try
-                {
-                    string? executable = Environment.ProcessPath;
-                    if (!string.IsNullOrWhiteSpace(executable))
-                        Process.Start(executable);
-                }
-                catch
-                {
-                    // Retry on the next polling cycle after the launch delay.
-                }
-            }
-            return;
-        }
-
-        lastLaunchAttemptAt = 0;
-        if (!monitorRunning)
-        {
-            disconnectedAt = 0;
-            return;
-        }
-
-        if (disconnectedAt == 0)
-            disconnectedAt = now;
-        if (now - disconnectedAt >= 2500)
-            SignalEvent(ShutdownRequestName);
     }
 
     private void StartPolling()
@@ -396,17 +308,9 @@ public partial class App : System.Windows.Application
         string helperPath = Path.Combine(Path.GetTempPath(), $"InputOne-Update-{Guid.NewGuid():N}.exe");
         File.Copy(installedExe, helperPath);
         var start = new ProcessStartInfo(helperPath) { UseShellExecute = false, CreateNoWindow = true };
-        string[] startupFolders =
-        [
-            Environment.GetFolderPath(Environment.SpecialFolder.Startup),
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup)
-        ];
-        bool startupEnabled = startupFolders.Any(folder =>
-            !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, "InputOne.lnk")));
         start.ArgumentList.Add("--install-update");
         start.ArgumentList.Add(installerPath);
         start.ArgumentList.Add(installedExe);
-        start.ArgumentList.Add(startupEnabled ? "true" : "false");
         _ = Process.Start(start) ?? throw new InvalidOperationException("Não foi possível iniciar o instalador.");
         SignalEvent(ShutdownRequestName);
         SignalEvent(WatchdogShutdownName);
@@ -415,7 +319,7 @@ public partial class App : System.Windows.Application
 
     private void RunUpdateHelper(string[] args)
     {
-        if (args.Length < 3 || !File.Exists(args[0]) || !File.Exists(args[1]))
+        if (args.Length < 2 || !File.Exists(args[0]) || !File.Exists(args[1]))
         {
             Shutdown();
             return;
@@ -431,16 +335,13 @@ public partial class App : System.Windows.Application
             Thread.Sleep(500);
         }
 
-        bool startupEnabled = bool.TryParse(args[2], out bool wasEnabled) && wasEnabled;
         try
         {
             using var setup = Process.Start(new ProcessStartInfo(installer)
             {
                 UseShellExecute = true,
                 Verb = "runas",
-                Arguments = startupEnabled
-                    ? "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=startup"
-                    : "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="
+                Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS="
             });
             setup?.WaitForExit();
         }
@@ -454,7 +355,7 @@ public partial class App : System.Windows.Application
             Process.Start(new ProcessStartInfo(installedExe)
             {
                 UseShellExecute = false,
-                Arguments = "--watch-device"
+                Arguments = "--show"
             });
         }
         catch { }
@@ -471,7 +372,6 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         timer?.Stop();
-        watchdogTimer?.Stop();
         output.Dispose();
         if (trayIcon is not null)
         {
@@ -489,14 +389,9 @@ public partial class App : System.Windows.Application
         StopReaders();
         openListener?.Unregister(null);
         shutdownListener?.Unregister(null);
-        watchdogShutdownListener?.Unregister(null);
         openResponse?.Dispose();
         openRequest?.Dispose();
         shutdownRequest?.Dispose();
-        watchdogShutdown?.Dispose();
-        if (holdsWatchdogMutex)
-            watchdogMutex?.ReleaseMutex();
-        watchdogMutex?.Dispose();
         base.OnExit(e);
     }
 }

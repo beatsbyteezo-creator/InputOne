@@ -10,7 +10,7 @@ Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e um
 
 ![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-58E0BC?style=flat-square)
 ![Plataforma](https://img.shields.io/badge/plataforma-x64-9B7CFF?style=flat-square)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.2-58E0BC?style=flat-square)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.3-58E0BC?style=flat-square)
 
 </div>
 
@@ -23,7 +23,7 @@ Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e um
 - Configura o HidHide para evitar que o jogo receba o controle físico e o virtual ao mesmo tempo.
 - Permite remapear botões, exibe arte do controle conectado e mostra os eixos em tempo real.
 - Pausa a emulação do DualShock 4 enquanto o Steam está aberto, para deixar o Steam cuidar dele.
-- Detecta o DualShock 4 em segundo plano, inicia o InputOne na bandeja ao conectar e fecha o monitor ao desconectar, sem cobrir jogos ou roubar foco.
+- Ligar o controle não inicia o InputOne.
 - Detecta outros controles para leitura direta. A emulação InputOne desses modelos ainda não está disponível.
 - Verifica atualizações em segundo plano e permite baixar, instalar e reiniciar pelo próprio app.
 
@@ -44,11 +44,11 @@ Diagnóstico e emulação de controle para Windows, com foco em DualShock 4 e um
 1. Baixe `InputOne-Setup.exe` na área **Releases**.
 2. Abra o instalador. Ele explica cada etapa e oferece os drivers necessários para a emulação.
 3. Aceite a solicitação do Windows para instalar os drivers Nefarius. Eles são componentes do sistema e pedem permissão de administrador.
-4. Com a detecção automática selecionada, conecte o DualShock 4. O InputOne inicia na bandeja, acrescenta ao HidHide somente o controle conectado e o próprio InputOne, e fecha quando o controle desconecta. Abra **InputOne → Abrir monitor** pelo ícone da bandeja quando quiser ver os eixos.
+4. Abra o **InputOne** pelo menu Iniciar e conecte o DualShock 4.
 5. Se o status disser que o HidHide está desativado, abra o **HidHide Configuration Client**, marque **Enable device hiding** e reabra o app.
 6. Pressione um botão para confirmar a leitura e confira se o status mostra o controle Xbox virtual ativo. Se o Windows pedir reinicialização, reinicie antes de jogar.
 
-O instalador configura a detecção automática com o Windows por padrão. O monitor de conexão fica oculto; ao conectar o DualShock 4, o InputOne inicia na bandeja e começa a emular. Ao desconectar, o InputOne fecha. Desmarque essa opção no instalador para desativar a detecção automática.
+Enquanto estiver aberto, o InputOne detecta e emula o DualShock 4. Para encerrar, escolha **Sair do InputOne** na bandeja.
 
 > **Aviso:** o instalador ainda não tem certificado de assinatura de código. O Windows pode mostrar uma mensagem de editor não reconhecido ao abri-lo.
 
@@ -80,7 +80,7 @@ Abra uma issue com a versão do Windows, modelo e conexão do controle (USB/Blue
 
 ## Estado do projeto
 
-O InputOne 0.1.2 é a versão estável para emulação de DualShock 4. O build e o empacotamento do instalador são validados pelo GitHub Actions; a instalação em um Windows limpo ainda precisa de validação independente. DualSense e Xbox aparecem para identificação, mas ainda não têm emulação InputOne.
+O InputOne 0.1.3 é a versão estável para emulação de DualShock 4. O build e o empacotamento do instalador são validados pelo GitHub Actions; a instalação em um Windows limpo ainda precisa de validação independente. DualSense e Xbox aparecem para identificação, mas ainda não têm emulação InputOne.
 
 <div align="center">
 
